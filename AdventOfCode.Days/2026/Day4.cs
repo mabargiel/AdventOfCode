@@ -21,7 +21,7 @@ public class Day4 : AdventDay<string[], int, int>
         return CalculatePrintPrice(trueInput);
     }
 
-    private int CalculatePrintPrice(string line)
+    private static int CalculatePrintPrice(string line)
     {
         var price = 0;
         var barcodeLength = line.Length;
@@ -44,7 +44,6 @@ public class Day4 : AdventDay<string[], int, int>
                     continue;
                 }
 
-                // first potential color of next batch
                 var j = i % min;
                 if (t[j] == '?')
                 {
