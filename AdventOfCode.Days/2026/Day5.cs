@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using System.Text.RegularExpressions;
 using Combinatorics.Collections;
 
@@ -8,6 +7,8 @@ namespace AdventOfCode.Days._2026;
 
 public partial class Day5 : AdventDay<string[], int, int>
 {
+    private const int MaxDisplayValue = 9999;
+
     public override string[] ParseRawInput(string rawInput)
     {
         return rawInput.Trim().Split(' ');
@@ -15,28 +16,12 @@ public partial class Day5 : AdventDay<string[], int, int>
 
     public override int Part1(string[] input)
     {
-        var numbers = new HashSet<int>();
-
-        var variations2 = new Variations<string>(input, 2, GenerateOption.WithRepetition).ToArray();
-        var variations3 = new Variations<string>(input, 3, GenerateOption.WithRepetition).ToArray();
-        var allVariations = variations2
-            .Concat(variations3)
-            .Concat(input.Select(i => new[] { i }))
-            .ToArray();
-
-        foreach (var buttons in allVariations)
-        {
-            var number = 0;
-
-            foreach (var button in buttons)
-            {
-                number = PressButton(button, number);
-            }
-
-            numbers.Add(number);
-        }
-
-        return numbers.Sum();
+        return Enumerable
+            .Range(1, 3)
+            .SelectMany(k => new Variations<string>(input, k, GenerateOption.WithRepetition))
+            .Select(buttons => buttons.Aggregate(0, (number, button) => PressButton(button, number)))
+            .ToHashSet()
+            .Sum();
     }
 
     public override int Part2(string[] input)
@@ -48,85 +33,56 @@ public partial class Day5 : AdventDay<string[], int, int>
         return numbers.Sum();
     }
 
-    private static void FindNumbers(string[] input, HashSet<int> numbers, int number)
+    private static void FindNumbers(string[] buttons, HashSet<int> numbers, int number)
     {
-        foreach (var button in input)
+        foreach (var button in buttons)
         {
             var newNumber = PressButton(button, number);
 
-            if (newNumber.ToString().Length > 4)
+            if (newNumber <= MaxDisplayValue && numbers.Add(newNumber))
             {
-                continue;
-            }
-
-            if (numbers.Add(newNumber))
-            {
-                FindNumbers(input, numbers, newNumber);
+                FindNumbers(buttons, numbers, newNumber);
             }
         }
     }
 
     private static int PressButton(string button, int number)
     {
-        var matchAppend = AppendButton().Match(button);
-
-        if (matchAppend.Success)
-        {
-            number =
-                number == 0
-                    ? int.Parse(matchAppend.Groups[1].Value)
-                    : int.Parse(number + matchAppend.Groups[1].Value);
-
-            return number;
-        }
-
-        var matchMultiply = MultiplyButton().Match(button);
-
-        if (matchMultiply.Success)
-        {
-            number *= int.Parse(matchMultiply.Groups[1].Value);
-            return number;
-        }
-
-        var matchDivide = DivideButton().Match(button);
-
-        if (matchDivide.Success)
-        {
-            number /= int.Parse(matchDivide.Groups[1].Value);
-            return number;
-        }
-
-        var matchReplace = ReplaceButton().Match(button);
-
-        if (matchReplace.Success)
-        {
-            var s = number.ToString();
-            s = s.Replace(matchReplace.Groups[1].Value, matchReplace.Groups[2].Value);
-            number = int.Parse(s);
-        }
-
         if (button == "[oct]")
         {
-            number = ToOctal(number);
-            return number;
+            return ToOctal(number);
         }
 
         if (button == "[bksp]")
         {
-            var s = number.ToString();
-            if (s.Length <= 1)
-            {
-                number = 0;
-            }
-            else
-            {
-                var newNumber = number.ToString()[..^1];
-                number = int.Parse(newNumber);
-            }
+            return number / 10;
+        }
+
+        if (AppendButton().Match(button) is { Success: true } append)
+        {
+            return number * 10 + Digit(append, 1);
+        }
+
+        if (MultiplyButton().Match(button) is { Success: true } multiply)
+        {
+            return number * Digit(multiply, 1);
+        }
+
+        if (DivideButton().Match(button) is { Success: true } divide)
+        {
+            return number / Digit(divide, 1);
+        }
+
+        if (ReplaceButton().Match(button) is { Success: true } replace)
+        {
+            var replaced = number.ToString().Replace(replace.Groups[1].Value, replace.Groups[2].Value);
+            return int.Parse(replaced);
         }
 
         return number;
     }
+
+    private static int Digit(Match match, int group) => int.Parse(match.Groups[group].Value);
 
     private static int ToOctal(int n)
     {
@@ -134,7 +90,7 @@ public partial class Day5 : AdventDay<string[], int, int>
             place = 1;
         while (n > 0)
         {
-            result += (n % 8) * place;
+            result += n % 8 * place;
             n /= 8;
             place *= 10;
         }
