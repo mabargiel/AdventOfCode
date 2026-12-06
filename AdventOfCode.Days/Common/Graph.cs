@@ -6,47 +6,47 @@ namespace AdventOfCode.Days.Common;
 
 public class Graph<TNode>
 {
-    private readonly Dictionary<TNode, List<(TNode node, int weight)>> _adjacency;
+    public Dictionary<TNode, List<(TNode node, int weight)>> Nodes { get; }
 
     public Graph()
     {
-        _adjacency = new Dictionary<TNode, List<(TNode node, int weight)>>();
+        Nodes = new Dictionary<TNode, List<(TNode node, int weight)>>();
     }
 
     public Graph(int vertices)
     {
-        _adjacency = new Dictionary<TNode, List<(TNode node, int weight)>>(vertices);
+        Nodes = new Dictionary<TNode, List<(TNode node, int weight)>>(vertices);
     }
 
     public void AddEdge(TNode src, TNode dst, int weight = 1)
     {
-        if (!_adjacency.TryGetValue(src, out var list))
+        if (!Nodes.TryGetValue(src, out var list))
         {
             list = [];
-            _adjacency[src] = list;
+            Nodes[src] = list;
         }
 
         list.Add((dst, weight));
 
-        if (!_adjacency.ContainsKey(dst))
+        if (!Nodes.ContainsKey(dst))
         {
-            _adjacency[dst] = [];
+            Nodes[dst] = [];
         }
     }
 
     public int DijkstraShortestPath(TNode src, TNode dst)
     {
-        if (!_adjacency.ContainsKey(src))
-            _adjacency[src] = [];
+        if (!Nodes.ContainsKey(src))
+            Nodes[src] = [];
 
-        if (!_adjacency.ContainsKey(dst))
-            _adjacency[dst] = [];
+        if (!Nodes.ContainsKey(dst))
+            Nodes[dst] = [];
 
-        var dist = new Dictionary<TNode, int>(_adjacency.Comparer);
-        var settled = new HashSet<TNode>(_adjacency.Comparer);
+        var dist = new Dictionary<TNode, int>(Nodes.Comparer);
+        var settled = new HashSet<TNode>(Nodes.Comparer);
         var pq = new PriorityQueue<TNode, int>();
 
-        foreach (var node in _adjacency.Keys)
+        foreach (var node in Nodes.Keys)
             dist[node] = int.MaxValue;
 
         dist[src] = 0;
@@ -61,7 +61,7 @@ public class Graph<TNode>
             if (EqualityComparer<TNode>.Default.Equals(u, dst))
                 return dist[u];
 
-            var neighbors = _adjacency[u];
+            var neighbors = Nodes[u];
             foreach (var (neighbor, weight) in neighbors)
             {
                 if (settled.Contains(neighbor))
@@ -81,20 +81,72 @@ public class Graph<TNode>
         return dist[dst];
     }
 
+    public List<TNode> GetShortestPath(TNode src, TNode dst)
+    {
+        if (!Nodes.ContainsKey(src) || !Nodes.ContainsKey(dst))
+            return [];
+
+        var dist = new Dictionary<TNode, int>(Nodes.Comparer);
+        var prev = new Dictionary<TNode, TNode>(Nodes.Comparer);
+        var settled = new HashSet<TNode>(Nodes.Comparer);
+        var pq = new PriorityQueue<TNode, int>();
+
+        dist[src] = 0;
+        pq.Enqueue(src, 0);
+
+        while (pq.Count > 0)
+        {
+            var u = pq.Dequeue();
+            if (!settled.Add(u))
+                continue;
+
+            if (Nodes.Comparer.Equals(u, dst))
+                break;
+
+            foreach (var (neighbor, weight) in Nodes[u])
+            {
+                if (settled.Contains(neighbor))
+                    continue;
+
+                var newDistance = dist[u] + weight;
+                if (dist.TryGetValue(neighbor, out var oldDistance) && newDistance >= oldDistance)
+                    continue;
+
+                dist[neighbor] = newDistance;
+                prev[neighbor] = u;
+                pq.Enqueue(neighbor, newDistance);
+            }
+        }
+
+        if (!settled.Contains(dst))
+            return [];
+
+        var path = new List<TNode>();
+        for (var node = dst; ; node = prev[node])
+        {
+            path.Add(node);
+            if (Nodes.Comparer.Equals(node, src))
+                break;
+        }
+
+        path.Reverse();
+        return path;
+    }
+
     /// <summary>
     /// Works only in DAG graphs
     /// </summary>
     public long CountAllPaths(TNode src, TNode dst, TNode[]? through = null)
     {
-        if (!_adjacency.ContainsKey(src) || !_adjacency.ContainsKey(dst))
+        if (!Nodes.ContainsKey(src) || !Nodes.ContainsKey(dst))
             return 0;
 
         through ??= [];
         through = through.Distinct().ToArray();
 
-        var comparer = _adjacency.Comparer;
+        var comparer = Nodes.Comparer;
 
-        var reachableFromSrc = new HashSet<TNode>(_adjacency.Comparer);
+        var reachableFromSrc = new HashSet<TNode>(Nodes.Comparer);
         {
             var stack = new Stack<TNode>();
             stack.Push(src);
@@ -102,7 +154,7 @@ public class Graph<TNode>
             while (stack.Count > 0)
             {
                 var n = stack.Pop();
-                if (!_adjacency.TryGetValue(n, out var neighbors))
+                if (!Nodes.TryGetValue(n, out var neighbors))
                     continue;
                 foreach (var (nb, _) in neighbors)
                 {
@@ -112,10 +164,10 @@ public class Graph<TNode>
             }
         }
 
-        var reverse = new Dictionary<TNode, List<TNode>>(_adjacency.Comparer);
-        foreach (var node in _adjacency.Keys)
+        var reverse = new Dictionary<TNode, List<TNode>>(Nodes.Comparer);
+        foreach (var node in Nodes.Keys)
             reverse[node] = [];
-        foreach (var (node, neighbors) in _adjacency)
+        foreach (var (node, neighbors) in Nodes)
         {
             foreach (var (nb, _) in neighbors)
             {
@@ -128,7 +180,7 @@ public class Graph<TNode>
             }
         }
 
-        var canReachDst = new HashSet<TNode>(_adjacency.Comparer);
+        var canReachDst = new HashSet<TNode>(Nodes.Comparer);
         {
             var stack = new Stack<TNode>();
             stack.Push(dst);
@@ -153,21 +205,21 @@ public class Graph<TNode>
             return 0;
         }
 
-        var relevant = new HashSet<TNode>(_adjacency.Comparer);
+        var relevant = new HashSet<TNode>(Nodes.Comparer);
         foreach (var n in reachableFromSrc.Where(n => canReachDst.Contains(n)))
         {
             relevant.Add(n);
         }
 
-        var onStack = new HashSet<TNode>(_adjacency.Comparer);
-        var seen = new HashSet<TNode>(_adjacency.Comparer);
+        var onStack = new HashSet<TNode>(Nodes.Comparer);
+        var seen = new HashSet<TNode>(Nodes.Comparer);
 
         if (HasCycle(src))
             throw new InvalidOperationException(
                 "CountAllPaths with through-nodes requires the src→dst subgraph to be acyclic."
             );
 
-        var indexByThrough = new Dictionary<TNode, int>(_adjacency.Comparer);
+        var indexByThrough = new Dictionary<TNode, int>(Nodes.Comparer);
         for (var i = 0; i < through.Length; i++)
             indexByThrough[through[i]] = i;
 
@@ -185,7 +237,7 @@ public class Graph<TNode>
             if (!seen.Add(node))
                 return false;
             onStack.Add(node);
-            if (_adjacency.TryGetValue(node, out var neighbors))
+            if (Nodes.TryGetValue(node, out var neighbors))
             {
                 foreach (var (nb, _) in neighbors)
                 {
@@ -213,7 +265,7 @@ public class Graph<TNode>
                 return cached;
 
             long total = 0;
-            if (_adjacency.TryGetValue(node, out var neighbors))
+            if (Nodes.TryGetValue(node, out var neighbors))
             {
                 foreach (var (nb, _) in neighbors)
                 {
