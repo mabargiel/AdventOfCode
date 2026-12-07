@@ -74,7 +74,7 @@ public partial class Day6 : AdventDay<Graph<int>, int, string>
             if (Place(posOf[2]) == Light2Target && Place(posOf[3]) == Light3Target)
             {
                 var answer = Place(posOf[AskedLight]);
-                return $"{answer.X},{answer.Y}";
+                return answer.ToString();
             }
 
             continue;
