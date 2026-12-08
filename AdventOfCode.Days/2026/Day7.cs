@@ -7,24 +7,24 @@ using MathNet.Numerics.LinearAlgebra;
 
 namespace AdventOfCode.Days._2026;
 
-public partial class Day7 : AdventDay<Clue[], string, string>
+public partial class Day7 : AdventDay<Pos[], string, string>
 {
-    public override Clue[] ParseRawInput(string rawInput)
+    public override Pos[] ParseRawInput(string rawInput)
     {
         return rawInput.Trim().Split(Environment.NewLine).Select(ParseClue).ToArray();
     }
 
-    public override string Part1(Clue[] input)
+    public override string Part1(Pos[] input)
     {
         return Locate(input, "SHOVEL").ToString();
     }
 
-    public override string Part2(Clue[] input)
+    public override string Part2(Pos[] input)
     {
         return Locate(input, "X").ToString();
     }
 
-    private static Point Locate(Clue[] clues, string label)
+    private static Point Locate(Pos[] clues, string label)
     {
         var column = clues
             .SelectMany(c => c.Names)
@@ -41,20 +41,20 @@ public partial class Day7 : AdventDay<Clue[], string, string>
 
             switch (clue)
             {
-                case AtClue at:
+                case AtPos at:
                     a[row, column[at.Name]] += 1;
                     b[row, 0] = at.Location.X;
                     b[row, 1] = at.Location.Y;
                     break;
 
-                case OffsetClue offset:
+                case OffsetPos offset:
                     a[row, column[offset.Name]] += 1;
                     a[row, column[offset.From]] -= 1;
                     b[row, 0] = offset.Offset.X;
                     b[row, 1] = offset.Offset.Y;
                     break;
 
-                case BetweenClue between:
+                case BetweenPos between:
                     a[row, column[between.Name]] += 2;
                     a[row, column[between.A]] -= 1;
                     a[row, column[between.B]] -= 1;
@@ -68,16 +68,16 @@ public partial class Day7 : AdventDay<Clue[], string, string>
         return new Point((int)Math.Round(solution[i, 0]), (int)Math.Round(solution[i, 1]));
     }
 
-    private static Clue ParseClue(string line)
+    private static Pos ParseClue(string line)
     {
         if (AtRegex().Match(line) is { Success: true } at)
         {
-            return new AtClue(at.Groups["name"].Value, ToPoint(at.Groups["x"], at.Groups["y"]));
+            return new AtPos(at.Groups["name"].Value, ToPoint(at.Groups["x"], at.Groups["y"]));
         }
 
         if (OffsetRegex().Match(line) is { Success: true } offset)
         {
-            return new OffsetClue(
+            return new OffsetPos(
                 offset.Groups["name"].Value,
                 offset.Groups["ref"].Value,
                 ToPoint(offset.Groups["dx"], offset.Groups["dy"])
@@ -86,7 +86,7 @@ public partial class Day7 : AdventDay<Clue[], string, string>
 
         if (BetweenRegex().Match(line) is { Success: true } between)
         {
-            return new BetweenClue(
+            return new BetweenPos(
                 between.Groups["name"].Value,
                 between.Groups["a"].Value,
                 between.Groups["b"].Value
@@ -108,22 +108,22 @@ public partial class Day7 : AdventDay<Clue[], string, string>
     private static partial Regex BetweenRegex();
 }
 
-public abstract record Clue(string Name)
+public abstract record Pos(string Name)
 {
     public abstract IEnumerable<string> Names { get; }
 }
 
-public record AtClue(string Name, Point Location) : Clue(Name)
+public record AtPos(string Name, Point Location) : Pos(Name)
 {
     public override IEnumerable<string> Names => [Name];
 }
 
-public record OffsetClue(string Name, string From, Point Offset) : Clue(Name)
+public record OffsetPos(string Name, string From, Point Offset) : Pos(Name)
 {
     public override IEnumerable<string> Names => [Name, From];
 }
 
-public record BetweenClue(string Name, string A, string B) : Clue(Name)
+public record BetweenPos(string Name, string A, string B) : Pos(Name)
 {
     public override IEnumerable<string> Names => [Name, A, B];
 }
