@@ -71,6 +71,14 @@ public class Day10 : AdventDay<GridItem[][,], long, long>
         return result;
     }
 
+    public override long Part2(GridItem[][,] input)
+    {
+        return input.Aggregate<GridItem[,]?, long>(
+            1,
+            (current, grid) => current * FewestBroadcastInstructions(grid)
+        );
+    }
+
     private static Graph<(int Y, int X)> BuildGraph(GridItem[,] grid)
     {
         var graph = new Graph<(int Y, int X)>();
@@ -128,16 +136,6 @@ public class Day10 : AdventDay<GridItem[][,], long, long>
 
             return fewest;
         }
-    }
-
-    private static readonly (int Dy, int Dx)[] Moves = [(-1, 0), (1, 0), (0, -1), (0, 1)];
-
-    public override long Part2(GridItem[][,] input)
-    {
-        return input.Aggregate<GridItem[,]?, long>(
-            1,
-            (current, grid) => current * FewestBroadcastInstructions(grid)
-        );
     }
 
     private static int FewestBroadcastInstructions(GridItem[,] grid)
@@ -231,4 +229,6 @@ public class Day10 : AdventDay<GridItem[][,], long, long>
         && positions.Distinct().Count() == positions.Length;
 
     private static string Key((int Y, int X)[] positions) => string.Join("|", positions);
+
+    private static readonly (int Dy, int Dx)[] Moves = [(-1, 0), (1, 0), (0, -1), (0, 1)];
 }
